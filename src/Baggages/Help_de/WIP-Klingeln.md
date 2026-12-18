@@ -1,21 +1,25 @@
-# Klingeln
+# Ruf beendet
 
-Das Objekt sendet, sobald die Anlage einen Ruf von dieser Aussenstation meldet. Es eignet
-sich, um ueber eine externe Logik einen Gong auszuloesen.
+Das Objekt sendet einen Impuls, wenn der Smart Access Point ueber die lokale API einen Ruf
+von dieser Aussenstation meldet: Es geht auf 1 und nach der eingestellten Dauer wieder
+auf 0.
 
-## Signalform
+## Zeitpunkt
 
-* **Impuls** - das Objekt geht auf 1 und nach der eingestellten Dauer wieder auf 0.
-* **Solange der Ruf laeuft** - das Objekt bleibt 1, bis der Ruf endet.
+Der Smart Access Point (geprueft mit V6.68) meldet einen Ruf ueber die lokale API erst,
+wenn er **endet**: nach dem Auflegen oder nach etwa 30 s ohne Annahme. Er meldet ihn einmal
+je Ruf, egal ob angenommen wurde oder nicht. Einen Rufbeginn meldet die API nicht.
+
+Das Objekt kommt deshalb bis zu 30 s nach dem Klingeln. Es zeigt an, dass jemand geklingelt
+hat, zum Beispiel fuer eine Abwesenheitsmeldung. Fuer einen Gong, der sofort anschlagen
+soll, gibt es auf der Seite *Allgemein* das *Klingeln ueber SIP*.
+
+## Impulsdauer
+
+Wie lange das Objekt auf 1 bleibt, bevor es wieder 0 sendet.
 
 ## Sperrzeit
 
-Verhindert, dass mehrfaches Druecken der Klingeltaste den Gong mehrfach startet. Innerhalb
-der Sperrzeit wird nur das erste Ereignis weitergegeben. Der Wert 0 gibt jedes Ereignis
-weiter.
-
-## Grenze
-
-Ob die Anlage einen zweiten Tastendruck waehrend eines laufenden Rufs ueberhaupt meldet,
-haengt vom Smart Access Point ab. Meldet sie ihn nicht, gibt es pro Ruf nur ein Signal -
-unabhaengig von der hier eingestellten Sperrzeit.
+Innerhalb der Sperrzeit wird nur der erste Ruf weitergegeben. Weil die Anlage je Ruf nur
+eine Meldung schickt, wirkt sie nur auf mehrere kurz aufeinander folgende Rufe. Der Wert 0
+gibt jeden Ruf weiter.

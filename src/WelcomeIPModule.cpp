@@ -61,6 +61,16 @@ void WelcomeIPModule::setup(bool configured)
     // A getAll response is 17-50 KB of JSON; the 1 KB default would reconnect forever.
     s.rxBufferSize = 64 * 1024;
     _link.setup(s);
+
+    if (ParamWIP_WIPSipEnable)
+    {
+        // Same host as the local API: the SIP server runs on the Smart Access Point.
+        WipSipListener::Settings sip;
+        sip.host = s.host;
+        sip.user = (const char *)ParamWIP_WIPSipUser;
+        sip.password = (const char *)ParamWIP_WIPSipPass;
+        _sip.setup(sip);
+    }
 }
 
 void WelcomeIPModule::loop(bool configured)
@@ -83,6 +93,8 @@ void WelcomeIPModule::loop(bool configured)
         _ringAnyStarted = 0;
         KoWIP_WIPRingAny.value(false, DPT_Switch);
     }
+
+    if (ParamWIP_WIPSipEnable) handleSipRing();
 }
 
 void WelcomeIPModule::ringDetected()
@@ -90,6 +102,42 @@ void WelcomeIPModule::ringDetected()
     KoWIP_WIPRingAny.value(true, DPT_Switch);
     _ringAnyStarted = millis();
     if (_ringAnyStarted == 0) _ringAnyStarted = 1;
+}
+
+// The local API reports a call only when it ends, up to 30 s after the bell. If SIP
+// already reported that call, the collective object pulsed back then; a second pulse
+// would sound like a second visitor.
+void WelcomeIPModule::callEnded()
+{
+    if (_sipLastCall && !delayCheck(_sipLastCall, 60000)) return;
+    ringDetected();
+}
+
+// Polls the SIP task; KNX objects are only written here, in the KNX loop.
+void WelcomeIPModule::handleSipRing()
+{
+    const uint32_t calls = _sip.callCount();
+    if (calls != _sipCalls)
+    {
+        _sipCalls = calls;
+        _sipLastCall = millis();
+        if (_sipLastCall == 0) _sipLastCall = 1;
+        _sipRingOn = true;
+        KoWIP_WIPSipRing.value(true, DPT_Switch);
+        ringDetected();
+        _sipPulseStarted = _sipLastCall;
+    }
+    if (!_sipRingOn) return;
+
+    // 0 = pulse, 1 = for the duration of the call (ends with CANCEL from the server)
+    const bool ended = ParamWIP_WIPSipRingMode
+                           ? !_sip.ringing()
+                           : delayCheck(_sipPulseStarted, ParamWIP_WIPSipPulse * 100);
+    if (ended)
+    {
+        _sipRingOn = false;
+        KoWIP_WIPSipRing.value(false, DPT_Switch);
+    }
 }
 
 void WelcomeIPModule::processInputKo(GroupObject &ko)
@@ -197,6 +245,9 @@ bool WelcomeIPModule::processCommand(const std::string command, bool debugKo)
         logInfoP("connected: %s", _link.connected() ? "yes" : "no");
         logInfoP("SmartAP serial: %s",
                  _link.smartApSerial()[0] ? _link.smartApSerial() : "(unknown)");
+        if (ParamWIP_WIPSipEnable)
+            logInfoP("SIP: %s, calls: %u", _sip.registered() ? "registered" : "not registered",
+                     (unsigned)_sip.callCount());
         logInfoP("channels: %u, global lock: %s",
                  (unsigned)getNumberOfChannels(), _globalLock ? "on" : "off");
         return true;

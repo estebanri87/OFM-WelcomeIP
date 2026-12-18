@@ -25,21 +25,26 @@ void WelcomeIPChannel::setup()
 
     _openTrigger = ParamWIP_CHOpenTrigger;
     _lockEnabled = ParamWIP_CHLockEnable;
-    _ringHold = ParamWIP_CHRingMode;          // 0 = pulse, 1 = for the duration of the call
     _ringPulseMs = ParamWIP_CHRingPulse * 100; // parameter is in 0.1 s steps
     _ringBlockMs = ParamWIP_CHRingBlock * 1000;
     _lightEnabled = ParamWIP_CHLightEnable;
-    _stateEnabled = ParamWIP_CHStateEnable;
+    // Only the actuator has a door contact. The outdoor station's ch0000 is a status (8 idle,
+    // 1 while opening), already covered by "Tueroeffner aktiv".
+    _stateEnabled = ParamWIP_CHStateEnable && _type == TYPE_ACTUATOR;
 
     // Defaults follow the References table of the ABB developer portal; the expert
     // section overrides them, because that table is not versioned against firmware.
+    // The ETS shows each type only the fields that apply to it (outdoor station: ring and
+    // opener, actuator: door state), so only those are read here.
     const bool expert = ParamWIP_CHExpert;
-    _ringChannel = expert ? ParamWIP_CHRingCh : WelcomeIP::OS_CH_INCOMING_CALL;
-    _ringDp = expert ? ParamWIP_CHRingDp : 0;
-    _stateChannel = expert ? ParamWIP_CHStateCh : 0;
-    _stateDp = expert ? ParamWIP_CHStateDp : 0;
+    const bool expertOutdoor = expert && _type == TYPE_OUTDOOR;
+    const bool expertActuator = expert && _type == TYPE_ACTUATOR;
+    _ringChannel = expertOutdoor ? ParamWIP_CHRingCh : WelcomeIP::OS_CH_INCOMING_CALL;
+    _ringDp = expertOutdoor ? ParamWIP_CHRingDp : 0;
+    _stateChannel = expertActuator ? ParamWIP_CHStateCh : 0;
+    _stateDp = expertActuator ? ParamWIP_CHStateDp : 0;
 
-    resolveOpenPath(expert);
+    resolveOpenPath(expertOutdoor);
 
     logDebugP("channel %u: type=%u serial=%s open=ch%u/idp%u second=%u",
               (unsigned)_channelIndex, (unsigned)_type, _serial,
@@ -48,6 +53,7 @@ void WelcomeIPChannel::setup()
 
 // The H8304 has two separate lock outputs and the API channel that drives each one is
 // undocumented, so the path is a parameter rather than a constant. See WIP-Oeffnungsweg.
+// expert: outdoor station only -- the actuator picks its channel through the open path.
 void WelcomeIPChannel::resolveOpenPath(bool expert)
 {
     _openTarget = _serial;
@@ -76,9 +82,10 @@ void WelcomeIPChannel::resolveOpenPath(bool expert)
                 _openDp = 0;
                 break;
             case OPEN_VIA_OUTDOOR:
+                // Same request as the outdoor station type, confirmed on V6.68; the
+                // is_secondlock flag of the ABB sample is unverified and left out.
                 _openChannel = WelcomeIP::OS_CH_LOCK;
                 _openDp = 0;
-                _openSecondLock = true;
                 _openTarget = _serialOutdoor;
                 break;
         }
@@ -139,17 +146,9 @@ void WelcomeIPChannel::onDatapoint(const WelcomeIP::Address &a, const char *valu
 
 void WelcomeIPChannel::handleRing(bool ringing)
 {
-    if (!ringing)
-    {
-        // Only "for the duration of the call" tracks the falling edge; a pulse ends on
-        // its own timer.
-        if (_ringHold && _ringActive)
-        {
-            _ringActive = false;
-            KoWIP_CHRing.value(false, DPT_Switch);
-        }
-        return;
-    }
+    // V6.68 reports a call once, when it ends, and never sends a falling edge, so the
+    // object is always a pulse that ends on its own timer.
+    if (!ringing) return;
 
     // Suppress repeats so one visitor leaning on the button does not restart an
     // external chime over and over. 0 = pass every notification on.
@@ -157,15 +156,11 @@ void WelcomeIPChannel::handleRing(bool ringing)
     _lastRingSent = millis();
     if (_lastRingSent == 0) _lastRingSent = 1;
 
-    _ringActive = true;
     KoWIP_CHRing.value(true, DPT_Switch);
-    _module.ringDetected();
+    _module.callEnded();
 
-    if (!_ringHold)
-    {
-        _ringStarted = millis();
-        if (_ringStarted == 0) _ringStarted = 1;
-    }
+    _ringStarted = millis();
+    if (_ringStarted == 0) _ringStarted = 1;
 }
 
 void WelcomeIPChannel::loop()
@@ -173,7 +168,6 @@ void WelcomeIPChannel::loop()
     if (_ringStarted && delayCheck(_ringStarted, _ringPulseMs))
     {
         _ringStarted = 0;
-        _ringActive = false;
         KoWIP_CHRing.value(false, DPT_Switch);
     }
 }

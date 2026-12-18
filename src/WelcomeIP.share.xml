@@ -54,7 +54,6 @@
                   <Enumeration Text="(kein Gerät)" Value="0" Id="%AID%_PT-WIPChannelType_EN-0" />
                   <Enumeration Text="Außenstation" Value="1" Id="%AID%_PT-WIPChannelType_EN-1" />
                   <Enumeration Text="IP-Schaltaktor H8304" Value="2" Id="%AID%_PT-WIPChannelType_EN-2" />
-                  <Enumeration Text="Innenstation" Value="3" Id="%AID%_PT-WIPChannelType_EN-3" />
                   <Enumeration Text="Generischer Datenpunkt" Value="4" Id="%AID%_PT-WIPChannelType_EN-4" />
                 </TypeRestriction>
               </ParameterType>
@@ -81,13 +80,6 @@
                   <Enumeration Text="solange der Ruf läuft" Value="1" Id="%AID%_PT-WIPRingMode_EN-1" />
                 </TypeRestriction>
               </ParameterType>
-              <ParameterType Id="%AID%_PT-WIPGenericDpt" Name="WIPGenericDpt">
-                <TypeRestriction Base="Value" SizeInBit="8" UIHint="DropDown">
-                  <Enumeration Text="1.001 Schalten" Value="0" Id="%AID%_PT-WIPGenericDpt_EN-0" />
-                  <Enumeration Text="5.010 Zählwert 0-255" Value="1" Id="%AID%_PT-WIPGenericDpt_EN-1" />
-                  <Enumeration Text="5.001 Prozent" Value="2" Id="%AID%_PT-WIPGenericDpt_EN-2" />
-                </TypeRestriction>
-              </ParameterType>
               <ParameterType Id="%AID%_PT-WIPGenericDir" Name="WIPGenericDir">
                 <TypeRestriction Base="Value" SizeInBit="8" UIHint="DropDown">
                   <Enumeration Text="lesen (vom Gerät)" Value="0" Id="%AID%_PT-WIPGenericDir_EN-0" />
@@ -108,7 +100,7 @@
               <Union SizeInBit="8">
                 <Memory CodeSegment="%MID%" Offset="0" BitOffset="0" />
                 <!-- Bit 0: früher "Modul aktiv", jetzt Modulliste in OpenKNX/Common. Frei lassen. -->
-                <Parameter Id="%AID%_UP-%TT%00002" Name="WIPTls" ParameterType="%AID%_PT-WIPYesNo" Offset="0" BitOffset="1" Text="TLS verwenden" Value="1" />
+                <Parameter Id="%AID%_UP-%TT%00002" Name="WIPTls" ParameterType="%AID%_PT-WIPYesNo" Offset="0" BitOffset="1" Text="TLS verwenden" Value="0" />
                 <Parameter Id="%AID%_UP-%TT%00003" Name="WIPSapEnable" ParameterType="%AID%_PT-WIPYesNo" Offset="0" BitOffset="2" Text="Funktionen des Smart Access Point verwenden" Value="0" />
                 <!-- Welche Modul-Objekte verwendet werden -->
                 <Parameter Id="%AID%_UP-%TT%00010" Name="WIPUseConnected" ParameterType="%AID%_PT-CheckBox" Offset="0" BitOffset="3" Text="Verbindung" Value="1" />
@@ -126,7 +118,7 @@
               </Union>
               <Union SizeInBit="16">
                 <Memory CodeSegment="%MID%" Offset="34" BitOffset="0" />
-                <Parameter Id="%AID%_UP-%TT%00006" Name="WIPPort" ParameterType="%AID%_PT-WIPPort" Offset="0" BitOffset="0" Text="Port" Value="8883" />
+                <Parameter Id="%AID%_UP-%TT%00006" Name="WIPPort" ParameterType="%AID%_PT-WIPPort" Offset="0" BitOffset="0" Text="Port" Value="1883" />
               </Union>
               <Union SizeInBit="512">
                 <Memory CodeSegment="%MID%" Offset="36" BitOffset="0" />
@@ -152,12 +144,33 @@
                 <Parameter Id="%AID%_UP-%TT%00019" Name="WIPUseSapAlarm" ParameterType="%AID%_PT-CheckBox" Offset="0" BitOffset="5" Text="Alarm" Value="0" />
                 <Parameter Id="%AID%_UP-%TT%00020" Name="WIPUseSapTamper" ParameterType="%AID%_PT-CheckBox" Offset="0" BitOffset="6" Text="Sabotage" Value="0" />
               </Union>
-              <!-- Offsets 135..142 frei für spätere Parameter. Der Platzhalter im letzten
+              <!-- Klingeln über SIP: Anmeldung als weiteres Gerät des Kontos, an das die
+                   Innenstation weiterleitet. Der Server ist der Smart Access Point (WIPHost). -->
+              <Union SizeInBit="8">
+                <Memory CodeSegment="%MID%" Offset="135" BitOffset="0" />
+                <Parameter Id="%AID%_UP-%TT%00021" Name="WIPSipEnable" ParameterType="%AID%_PT-WIPYesNo" Offset="0" BitOffset="0" Text="Klingeln über SIP erkennen" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%00022" Name="WIPSipRingMode" ParameterType="%AID%_PT-WIPRingMode" Offset="0" BitOffset="1" Text="Klingelsignal" Value="0" />
+              </Union>
+              <Union SizeInBit="16">
+                <Memory CodeSegment="%MID%" Offset="136" BitOffset="0" />
+                <Parameter Id="%AID%_UP-%TT%00023" Name="WIPSipPulse" ParameterType="%AID%_PT-WIPPulse" Offset="0" BitOffset="0" Text="Impulsdauer" SuffixText=" x 0,1 s" Value="10" />
+              </Union>
+              <!-- Offsets 138..143 frei. Konto und Passwort passten nicht mehr in die alte
+                   Reserve (135..142); der Block wächst deshalb um 80 Byte. -->
+              <Union SizeInBit="256">
+                <Memory CodeSegment="%MID%" Offset="144" BitOffset="0" />
+                <Parameter Id="%AID%_UP-%TT%00024" Name="WIPSipUser" ParameterType="%AID%_PT-WIPText32" Offset="0" BitOffset="0" Text="SIP-Konto" Value="" />
+              </Union>
+              <Union SizeInBit="256">
+                <Memory CodeSegment="%MID%" Offset="176" BitOffset="0" />
+                <Parameter Id="%AID%_UP-%TT%00025" Name="WIPSipPass" ParameterType="%AID%_PT-WIPText32" Offset="0" BitOffset="0" Text="SIP-Passwort" Value="" />
+              </Union>
+              <!-- Offsets 208..222 frei für spätere Parameter. Der Platzhalter im letzten
                    Byte macht die Reserve echt: der Producer berechnet die Blockgröße aus dem
                    höchsten belegten Offset, ein Kommentar allein reserviert nichts. Ohne ihn
                    verschiebt jeder neue Parameter die Module dahinter (Muster aus OGM-Common). -->
               <Union SizeInBit="8">
-                <Memory CodeSegment="%MID%" Offset="143" BitOffset="0" />
+                <Memory CodeSegment="%MID%" Offset="223" BitOffset="0" />
                 <Parameter Id="%AID%_UP-%TT%00099" Name="WIPReserve" ParameterType="%AID%_PT-WIPIndex" Offset="0" BitOffset="0" Text="" Value="0" />
               </Union>
             </Parameters>
@@ -182,6 +195,11 @@
               <ParameterRef Id="%AID%_UP-%TT%00018_R-%TT%0001801" RefId="%AID%_UP-%TT%00018" />
               <ParameterRef Id="%AID%_UP-%TT%00019_R-%TT%0001901" RefId="%AID%_UP-%TT%00019" />
               <ParameterRef Id="%AID%_UP-%TT%00020_R-%TT%0002001" RefId="%AID%_UP-%TT%00020" />
+              <ParameterRef Id="%AID%_UP-%TT%00021_R-%TT%0002101" RefId="%AID%_UP-%TT%00021" />
+              <ParameterRef Id="%AID%_UP-%TT%00022_R-%TT%0002201" RefId="%AID%_UP-%TT%00022" />
+              <ParameterRef Id="%AID%_UP-%TT%00023_R-%TT%0002301" RefId="%AID%_UP-%TT%00023" />
+              <ParameterRef Id="%AID%_UP-%TT%00024_R-%TT%0002401" RefId="%AID%_UP-%TT%00024" />
+              <ParameterRef Id="%AID%_UP-%TT%00025_R-%TT%0002501" RefId="%AID%_UP-%TT%00025" />
             </ParameterRefs>
 
             <ComObjectTable>
@@ -197,6 +215,7 @@
               <ComObject Id="%AID%_O-%TT%00009" Number="9" Name="WIPSapBinOut" Text="SmartAP Binärausgang" FunctionText="Welcome: Eingang, Ein/Aus" ObjectSize="1 Bit" DatapointType="DPST-1-1" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Enabled" ReadOnInitFlag="Disabled" />
               <ComObject Id="%AID%_O-%TT%00010" Number="10" Name="WIPSapAlarm" Text="SmartAP Alarm" FunctionText="Welcome: Ausgang, Alarm" ObjectSize="1 Bit" DatapointType="DPST-1-5" ReadFlag="Enabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" />
               <ComObject Id="%AID%_O-%TT%00011" Number="11" Name="WIPSapTamper" Text="SmartAP Sabotage" FunctionText="Welcome: Ausgang, Alarm" ObjectSize="1 Bit" DatapointType="DPST-1-5" ReadFlag="Enabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" />
+              <ComObject Id="%AID%_O-%TT%00012" Number="12" Name="WIPSipRing" Text="Klingeln (sofort)" FunctionText="Welcome: Ausgang, Ruf" ObjectSize="1 Bit" DatapointType="DPST-1-1" ReadFlag="Enabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" />
             </ComObjectTable>
 
             <ComObjectRefs>
@@ -212,6 +231,7 @@
               <ComObjectRef Id="%AID%_O-%TT%00009_R-%TT%0000901" RefId="%AID%_O-%TT%00009" />
               <ComObjectRef Id="%AID%_O-%TT%00010_R-%TT%0001001" RefId="%AID%_O-%TT%00010" />
               <ComObjectRef Id="%AID%_O-%TT%00011_R-%TT%0001101" RefId="%AID%_O-%TT%00011" />
+              <ComObjectRef Id="%AID%_O-%TT%00012_R-%TT%0001201" RefId="%AID%_O-%TT%00012" />
             </ComObjectRefs>
           </Static>
 
@@ -221,7 +241,7 @@
                 <ParameterSeparator Id="%AID%_PS-nnn" Text="Welcome IP" UIHint="Headline" />
                 <ParameterSeparator Id="%AID%_PS-nnn" Text="Version: %ModuleVersion%" />
                 <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
-                <ParameterSeparator Id="%AID%_PS-nnn" Text="Setzt Smart Access Point ab Version 6.36 voraus. Die lokale API muss unter &quot;Verbindungen &amp; APIs&quot; aktiviert und ein API-Benutzer angelegt sein. Der Benutzername ist der vom Gerät vergebene generische Name, nicht der Kontoname." UIHint="Information" />
+                <ParameterSeparator Id="%AID%_PS-nnn" Text="Ab Smart Access Point 6.36. Lokale API unter &quot;Verbindungen &amp; APIs&quot; aktivieren und einen API-Benutzer anlegen. Benutzername in Kleinbuchstaben. Die Geräte (z. B. Außenstation) müssen dem Benutzer zugeordnet sein, sonst fehlen sie in der API." UIHint="Information" />
                 <ParameterSeparator Id="%AID%_PS-nnn" Text="Verbindung" UIHint="Headline" />
                 <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%00005_R-%TT%0000501" HelpContext="WIP-Verbindung" />
                 <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%00006_R-%TT%0000601" HelpContext="WIP-Verbindung" />
@@ -309,6 +329,23 @@
                         <ComObjectRefRef RefId="%AID%_O-%TT%00011_R-%TT%0001101" />
                       </when>
                     </choose>
+                  </when>
+                </choose>
+
+                <ParameterSeparator Id="%AID%_PS-nnn" Text="Klingeln über SIP" UIHint="Headline" />
+                <ParameterSeparator Id="%AID%_PS-nnn" Text="Die lokale API meldet einen Ruf erst bei Rufende, der SIP-Server sofort. Dafür muss die Innenstation (z. B. IP touch) Rufe an ein eigenes SIP-Konto weiterleiten. Das Gerät meldet sich dort zusätzlich an und nimmt nie ab." UIHint="Information" />
+                <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%00021_R-%TT%0002101" HelpContext="WIP-SIP" />
+                <choose ParamRefId="%AID%_UP-%TT%00021_R-%TT%0002101">
+                  <when test="=1">
+                    <ParameterRefRef IndentLevel="2" RefId="%AID%_UP-%TT%00024_R-%TT%0002401" HelpContext="WIP-SIP" />
+                    <ParameterRefRef IndentLevel="2" RefId="%AID%_UP-%TT%00025_R-%TT%0002501" HelpContext="WIP-SIP" />
+                    <ParameterRefRef IndentLevel="2" RefId="%AID%_UP-%TT%00022_R-%TT%0002201" HelpContext="WIP-SIP" />
+                    <choose ParamRefId="%AID%_UP-%TT%00022_R-%TT%0002201">
+                      <when test="=0">
+                        <ParameterRefRef IndentLevel="3" RefId="%AID%_UP-%TT%00023_R-%TT%0002301" HelpContext="WIP-SIP" />
+                      </when>
+                    </choose>
+                    <ComObjectRefRef RefId="%AID%_O-%TT%00012_R-%TT%0001201" />
                   </when>
                 </choose>
               </ParameterBlock>

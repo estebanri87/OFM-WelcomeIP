@@ -26,6 +26,9 @@ void WipMqttLink::setup(const Settings &s)
     _mqtt.configure(_cfg);
     _mqtt.setup(true);
 
+    // Every topic is "wipapi/<user>/...".
+    _protocol.setUser(s.username);
+
     // Runs in the MQTT task: parse here (cheap, no KNX), queue the result.
     _mqtt.subscribe(_protocol.notificationFilter(),
                     [this](const char *topic, const void *payload, size_t len) {

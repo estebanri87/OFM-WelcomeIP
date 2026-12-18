@@ -12,8 +12,8 @@ keine Verbindung auf.
 
 * Smart Access Point ab Version **6.36**
 * Lokale API aktiviert unter *Einstellungen -> Verbindungen & APIs -> Lokale API & SIP-Konfiguration*
-* Ein API-Benutzer ist angelegt. Der Smart Access Point vergibt dafuer einen **generischen**
-  Benutzernamen, der nicht dem Kontonamen entspricht; er ist im Geraet einsehbar.
+* Ein Benutzer mit dem Recht *API-Zugriff* ist angelegt, und die gewuenschten Geraete
+  (z. B. die Aussenstation) sind ihm zugeordnet.
 * Das KNX-Geraet muss den Smart Access Point auf der Heimnetzseite erreichen, nicht ueber
   das Welcome-interne Netz (10.x).
 
@@ -23,7 +23,7 @@ Die eigenen Funktionen des Smart Access Point lassen sich zusaetzlich auf den Bu
 Jede Funktion hat einen eigenen Haken; nur angehakte Funktionen erscheinen als
 Kommunikationsobjekt:
 
-* **Klingeln** - Ruf am Smart Access Point (vorbelegt)
+* **Klingeln** - Ruf am Smart Access Point (vorbelegt; am Geraet noch nicht geprueft)
 * **Stummschaltung** - Schalten und Statusrueckmeldung, beide Objekte zusammen
 * **Tag/Nacht-Umschaltung**
 * **Binaereingang** und **Binaerausgang**
@@ -31,3 +31,9 @@ Kommunikationsobjekt:
 
 Die Seriennummer des Geraets wird automatisch aus der Geraeteliste uebernommen und muss
 nicht eingetragen werden.
+
+## Klingeln ueber SIP
+
+Die lokale API meldet einen Ruf erst, wenn er endet. Fuer ein Klingelsignal sofort beim
+Tastendruck meldet sich das Geraet zusaetzlich am SIP-Server des Smart Access Point an.
+Einrichtung und Grenzen stehen in der Hilfe zu diesem Abschnitt.

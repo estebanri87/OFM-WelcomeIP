@@ -1,6 +1,16 @@
 # Tueroeffner
 
-## Oeffnungsweg
+## Aussenstation
+
+Der Kanal vom Typ Aussenstation oeffnet das Schloss, das der Aussenstation im Smart Access
+Point zugeordnet ist. Dieser Weg ist an einem Smart Access Point V6.68 geprueft: Die Tuer
+oeffnet sofort.
+
+## Oeffnungsweg am IP-Schaltaktor
+
+Unter Smart Access Point V6.68 ist der IP-Schaltaktor ueber die lokale API nicht
+erreichbar (siehe Geraetetyp). Die folgenden Wege sind deshalb **nicht am Geraet
+geprueft**.
 
 Der IP-Schaltaktor H8304 hat **zwei getrennte Schloss-Ausgaenge**:
 
@@ -14,7 +24,8 @@ Der Vorgabewert ist der potenzialfreie Ausgang. Zieht das Relais nicht an, sind 
 anderen Wege der Reihe nach zu probieren.
 
 Ist der Schaltaktor im Smart Access Point einer Aussenstation als Schloss zugeordnet,
-funktioniert der Weg **Ueber die Aussenstation**; dann ist deren Seriennummer einzutragen.
+oeffnet der Weg **Ueber die Aussenstation** ihn ueber deren Schloss; dann ist deren
+Seriennummer einzutragen. Das ist derselbe Befehl wie beim Kanaltyp Aussenstation.
 
 ## Schaltdauer
 
@@ -24,8 +35,10 @@ Schloss passen.
 
 ## Rueckmeldung
 
-Das Objekt *Tueroeffner aktiv* meldet jede Entsperrung. Dafuer muss im Smart Access Point
-die Funktion *Tueroeffnung melden* aktiviert sein.
+Das Objekt *Tueroeffner aktiv* meldet jede Entsperrung, auch eine, die nicht von KNX
+ausgeloest wurde. An der Aussenstation geht es beim Oeffnen auf 1 und nach etwa 3 s wieder
+auf 0. Am IP-Schaltaktor muss dafuer im Smart Access Point die Funktion *Tueroeffnung
+melden* aktiviert sein.
 
 ## Sperre
 

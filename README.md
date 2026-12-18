@@ -4,23 +4,27 @@ OpenKNX-Modul zur Anbindung der **Busch-Welcome-IP**-Türkommunikation an den KN
 **lokale API** des Smart Access Point (MQTT). Klingeln, Türöffnen, Türstatus und die Ausgänge
 des IP-Schaltaktors. Video und Ton bleiben bewusst außen vor.
 
-> **Status: Beta.** ETS-Applikation, Kanalmodell und Transport sind fertig und gegen einen
-> beliebigen MQTT-Broker testbar. Offen ist das **ABB-Datenformat**: Topics und Nutzdaten sind
-> noch Platzhalter, siehe [Offene Punkte](#offene-punkte).
+> **Status: Beta.** ETS-Applikation, Kanalmodell und Transport sind fertig. Das
+> **ABB-Datenformat** ist an einem Smart Access Point Pro V6.68 bestätigt (Gerätemodell,
+> Klingeln, Türöffnen); auf echter OpenKNX-Hardware ist das Modul noch nicht gelaufen, siehe
+> [Offene Punkte](#offene-punkte).
 
 ## Wofür
 
 | Anwendungsfall | Weg |
 |---|---|
 | Haustür per KNX-Taster öffnen; das Motorschloss hängt am potenzialfreien Ausgang des H8304-03 | KNX → `setDataPoint` am IP-Schaltaktor |
-| Klingelsignal als Gruppenobjekt, z.B. für einen Gong über externe Logik | Außenstation `ch0002` „Incoming call" → KNX |
+| Klingelsignal als Gruppenobjekt, z.B. für einen Gong über externe Logik | SIP-Server des Smart Access Point (INVITE) → *Klingeln (sofort)* |
+| Meldung, dass geklingelt wurde | Außenstation `ch0002` „Incoming call" → *Ruf beendet* (kommt erst bei Rufende) |
 
 ## Voraussetzungen
 
 - Smart Access Point mit Firmware **6.36 oder neuer**
 - Lokale API eingeschaltet: *Einstellungen → Verbindungen & APIs → Local API & SIP configuration*
-- Ein API-Benutzer. Der Smart Access Point vergibt dafür einen **generischen** Benutzernamen,
-  nicht den Kontonamen.
+- Ein Benutzer mit dem Recht *API-Zugriff*. Benutzername in **Kleinbuchstaben**, die
+  Geräte (Außenstation, IP-Aktor) müssen ihm zugeordnet sein.
+- Verbindung über **Port 1883 ohne TLS**: Port 8883 verlangt ein Client-Zertifikat der
+  SmartAP-eigenen Zertifizierungsstelle.
 - Das Gerät muss den Smart Access Point auf der Heimnetz-Seite erreichen, nicht auf der
   10.x-Welcome-Seite.
 - **ESP32.** Auf RP2040 ist das Modul nicht enthalten: `MQTT::Client` hält einen statischen
@@ -30,8 +34,8 @@ des IP-Schaltaktors. Video und Ton bleiben bewusst außen vor.
 ## Funktionen
 
 Ein Kanal entspricht einem Gerät. Kanäle werden nach OpenKNX-Standard über die **Kanalauswahl**
-aktiviert (Typ-Variante mit „Deaktiviert"). Kanaltypen: Außenstation, IP-Schaltaktor H8304,
-Innenstation und generischer Datenpunkt.
+aktiviert (Typ-Variante mit „Deaktiviert"). Kanaltypen: Außenstation, IP-Schaltaktor H8304
+und generischer Datenpunkt.
 
 - **Türöffnen** mit wählbarem Öffnungsweg (potenzialfreier Ausgang, Türöffner-Kontakt oder
   Lichtkanal des IP-Aktors, oder Außenstation), mit Sperrobjekt und Rückmeldung
@@ -46,7 +50,8 @@ Innenstation und generischer Datenpunkt.
 ```
 KNX ── WelcomeIPModule ── WelcomeIPChannel[]      Kanäle kennen nur WipAddress
              │
-             ├─ WipMqttLink     Verbindung, 30-s-Heartbeat, Ereigniswarteschlange
+             ├─ WipSipListener  Klingeln sofort über den SIP-Server (eigene Task)
+             ├─ WipMqttLink     Verbindung, 25-s-Heartbeat, Ereigniswarteschlange
              │       └─ MQTT::Module (zweite Instanz, OFM-Network)
              └─ WipProtocol     einzige Stelle, die das ABB-Format kennt
 ```
@@ -90,24 +95,44 @@ Die Verbindungsdaten kommen aus den ETS-Parametern.
 
 ## Offene Punkte
 
-Im Quelltext mit `TODO(Stufe2)` (Datenformat) und `TODO(Stufe3)` (ETS) markiert.
+Im Quelltext sind offene ETS-Punkte mit `TODO(Stufe3)` markiert.
 
-1. **Topics und Nutzdaten sind Platzhalter.** Die ABB-Seite `wip_local/definition` nennt
-   GetAll, SetDataPoint und Notification, liefert aber **leere Codeblöcke**. Die einzigen
-   konkreten veröffentlichten Daten sind die Referenztabellen für DeviceTypeId und ChannelID.
-   Die echten Zeichenketten bekommt man, indem man am Gerät `#` abonniert und den
-   WebSocket-Verkehr der Weboberfläche mitliest — der `getAll`-Umschlag (`method`, `queryid`,
-   `jid`, `sessionjwt`) legt nahe, dass die Oberfläche dieselbe Sprache spricht.
-2. **Transport unbestätigt.** Port 8883 ist dokumentiert (SmartAP-Produkthandbuch, „Ports and
-   services"), nicht aber, ob darauf einfaches MQTT oder MQTT über WebSocket läuft. WebSocket
-   bräuchte zusätzliches Framing in `MQTT::Client` und wird deshalb zuerst geprüft.
-3. **Klingel-Datenpunkt ungeprüft.** Die Referenztabelle führt Außenstation `ch0002`
-   „Incoming call" und SmartAP `ch0001` „Doorbell ring"; MQTT ist damit die wahrscheinliche
-   Quelle. Löst das nicht aus, bleibt als Rückfallebene die Anmeldung als dritte SIP-Station
-   am Smart Access Point.
-4. **Vertrauenswürdige Geräte.** Der H8304 öffnet sein Schloss nur für signierte,
-   vertrauenswürdige Geräte. Ob ein Befehl über die lokale API als vertrauenswürdig gilt, ist
-   ungetestet.
+### Datenformat (bestätigt an SmartAP Pro V6.68)
+
+Alle Topics liegen unter `wipapi/<benutzer>/`. Quelle ist die ABB-Seite `wip_local/definition`;
+ihre Codeblöcke sind iframes unter `/content/html_widgets/` und deshalb in Textauszügen leer.
+
+| Zweck | Senden an | Antwort |
+|---|---|---|
+| Gerätemodell | `configuration/query` (leer) | `configuration/response` |
+| Datenpunkt setzen | `datapoint/set` | `datapoint/response` |
+| Meldungen | `heartbeat` (leer, spätestens alle 30 s) | `notification` |
+
+- Setzen: `{"attributes":{"value":1},"path":"<serie>/ch0001/idp0000"}`, für das zweite Schloss
+  zusätzlich `"is_secondlock":1`.
+- Meldung: `{"devices":[{"path":"<serie>/ch0001/odp0000","attributes":{"value":1}}],"datatype":"part","pushID":66}`.
+- Der SmartAP steht in `data.devices`, alle zugeordneten Geräte in `data.devicelist`.
+- Außenstation: `ch0001/idp0000` = 1 öffnet; `ch0001/odp0000` meldet 1, nach etwa 3 s wieder 0.
+  `ch0002/odp0000` meldet einen Ruf als Objekt `{"status":0,"block":1,"floor":1,"room":1}`,
+  aber erst bei **Rufende**: nach dem Auflegen oder nach etwa 30 s ohne Annahme, einmal je Ruf,
+  `status` immer 0. Das Modul wertet sein Eintreffen als Klingeln.
+
+### Noch offen
+
+1. **Klingeln über SIP ungetestet.** Die lokale API meldet einen Ruf erst bei Rufende, also bis
+   zu 30 s nach dem Klingeln. Das Kanalobjekt heißt deshalb *Ruf beendet*. Sofort beim Klingeln
+   meldet das Modul den Ruf über den SIP-Server des Smart Access Point (`WipSipListener`:
+   REGISTER über TCP 5060 mit Digest-Anmeldung, auf INVITE nur `100 Trying`, CANCEL mit
+   `200`/`487` quittiert). Voraussetzung ist eine Innenstation, die an ein eigenes SIP-Konto
+   weiterleitet (geprüft mit IP touch). Der Ablauf ist mit der HA-Integration am Gerät
+   bestätigt, die C++-Umsetzung noch nicht.
+2. **TLS.** Port 8883 verlangt ein Client-Zertifikat der SmartAP-CA. Woher ein Client es
+   bekommt, ist unbekannt.
+3. **IP-Schaltaktor H8304.** Unter V6.68 lässt sich ein IP-Schaltaktor einem API-Benutzer
+   nicht zuordnen (die Benutzerverwaltung hat dafür keine Kategorie); er fehlt deshalb in der
+   API. Kanäle und Öffnen über den Aktor sind nicht am Gerät geprüft.
+4. **Auf OpenKNX-Hardware ungetestet.** Das Format wurde mit einem PC-Client geprüft, nicht
+   mit diesem Modul auf einem ESP32.
 
 ## Dokumentation
 

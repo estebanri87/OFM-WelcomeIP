@@ -59,7 +59,7 @@
               </Union>
               <Union SizeInBit="8">
                 <Memory CodeSegment="%MID%" Offset="29" BitOffset="0" />
-                <Parameter Id="%AID%_UP-%TT%%CC%014" Name="CH%C%OpenCh" ParameterType="%AID%_PT-WIPIndex" Offset="0" BitOffset="0" Text="Türöffner: Kanal" Value="2" />
+                <Parameter Id="%AID%_UP-%TT%%CC%014" Name="CH%C%OpenCh" ParameterType="%AID%_PT-WIPIndex" Offset="0" BitOffset="0" Text="Türöffner: Kanal" Value="1" />
               </Union>
               <Union SizeInBit="8">
                 <Memory CodeSegment="%MID%" Offset="30" BitOffset="0" />
@@ -78,10 +78,8 @@
                 <Memory CodeSegment="%MID%" Offset="33" BitOffset="0" />
                 <Parameter Id="%AID%_UP-%TT%%CC%018" Name="CH%C%SerialOutdoor" ParameterType="%AID%_PT-WIPSerial" Offset="0" BitOffset="0" Text="Seriennummer Außenstation" Value="" />
               </Union>
-              <Union SizeInBit="8">
-                <Memory CodeSegment="%MID%" Offset="53" BitOffset="0" />
-                <Parameter Id="%AID%_UP-%TT%%CC%019" Name="CH%C%GenericDpt" ParameterType="%AID%_PT-WIPGenericDpt" Offset="0" BitOffset="0" Text="Datentyp" Value="0" />
-              </Union>
+              <!-- Offset 53 frei: hier lag die Datentyp-Auswahl des generischen Datenpunkts.
+                   Die Firmware kennt nur 1.001, die Auswahl war ohne Wirkung. -->
               <Union SizeInBit="8">
                 <Memory CodeSegment="%MID%" Offset="54" BitOffset="0" />
                 <Parameter Id="%AID%_UP-%TT%%CC%020" Name="CH%C%GenericDir" ParameterType="%AID%_PT-WIPGenericDir" Offset="0" BitOffset="0" Text="Richtung" Value="0" />
@@ -115,7 +113,6 @@
               <ParameterRef Id="%AID%_UP-%TT%%CC%016_R-%TT%%CC%01601" RefId="%AID%_UP-%TT%%CC%016" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%017_R-%TT%%CC%01701" RefId="%AID%_UP-%TT%%CC%017" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%018_R-%TT%%CC%01801" RefId="%AID%_UP-%TT%%CC%018" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%019_R-%TT%%CC%01901" RefId="%AID%_UP-%TT%%CC%019" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%020_R-%TT%%CC%02001" RefId="%AID%_UP-%TT%%CC%020" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%021_R-%TT%%CC%02101" RefId="%AID%_UP-%TT%%CC%021" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%022_R-%TT%%CC%02201" RefId="%AID%_UP-%TT%%CC%022" />
@@ -138,7 +135,7 @@
             </ParameterCalculations>
 
             <ComObjectTable>
-              <ComObject Id="%AID%_O-%TT%%CC%000" Number="%K0%" Name="CH%C%Ring" Text="Klingeln" FunctionText="Welcome %C%: Ausgang, Ruf" ObjectSize="1 Bit" DatapointType="DPST-1-1" ReadFlag="Enabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" />
+              <ComObject Id="%AID%_O-%TT%%CC%000" Number="%K0%" Name="CH%C%Ring" Text="Ruf beendet" FunctionText="Welcome %C%: Ausgang, Ruf" ObjectSize="1 Bit" DatapointType="DPST-1-1" ReadFlag="Enabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" />
               <ComObject Id="%AID%_O-%TT%%CC%001" Number="%K1%" Name="CH%C%Open" Text="Tür öffnen" FunctionText="Welcome %C%: Eingang, Auslöser" ObjectSize="1 Bit" DatapointType="DPST-1-1" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Enabled" ReadOnInitFlag="Disabled" />
               <ComObject Id="%AID%_O-%TT%%CC%002" Number="%K2%" Name="CH%C%OpenActive" Text="Status Türöffner" FunctionText="Welcome %C%: Ausgang, aktiv" ObjectSize="1 Bit" DatapointType="DPST-1-1" ReadFlag="Enabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" />
               <ComObject Id="%AID%_O-%TT%%CC%003" Number="%K3%" Name="CH%C%Lock" Text="Sperre" FunctionText="Welcome %C%: Eingang, Sperre=1" ObjectSize="1 Bit" DatapointType="DPST-1-3" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Enabled" ReadOnInitFlag="Disabled" />
@@ -151,7 +148,7 @@
             </ComObjectTable>
 
             <ComObjectRefs>
-              <ComObjectRef Id="%AID%_O-%TT%%CC%000_R-%TT%%CC%00001" Text="{{0:Welcome %C%}}: Klingeln" RefId="%AID%_O-%TT%%CC%000" TextParameterRefId="%AID%_P-%TT%%CC%000_R-%TT%%CC%00001" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%000_R-%TT%%CC%00001" Text="{{0:Welcome %C%}}: Ruf beendet" RefId="%AID%_O-%TT%%CC%000" TextParameterRefId="%AID%_P-%TT%%CC%000_R-%TT%%CC%00001" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%001_R-%TT%%CC%00101" Text="{{0:Welcome %C%}}: Tür öffnen" RefId="%AID%_O-%TT%%CC%001" TextParameterRefId="%AID%_P-%TT%%CC%000_R-%TT%%CC%00001" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%002_R-%TT%%CC%00201" Text="{{0:Welcome %C%}}: Status Türöffner" RefId="%AID%_O-%TT%%CC%002" TextParameterRefId="%AID%_P-%TT%%CC%000_R-%TT%%CC%00001" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%003_R-%TT%%CC%00301" Text="{{0:Welcome %C%}}: Sperre" RefId="%AID%_O-%TT%%CC%003" TextParameterRefId="%AID%_P-%TT%%CC%000_R-%TT%%CC%00001" />
@@ -197,13 +194,10 @@
                       <!-- 1 = Außenstation -->
                       <choose ParamRefId="%AID%_UP-%TT%%CC%002_R-%TT%%CC%00201">
                         <when test="=1">
-                          <ParameterSeparator Id="%AID%_PS-nnn" Text="Klingeln" UIHint="Headline" />
-                          <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%006_R-%TT%%CC%00601" HelpContext="WIP-Klingeln" />
-                          <choose ParamRefId="%AID%_UP-%TT%%CC%006_R-%TT%%CC%00601">
-                            <when test="=0">
-                              <ParameterRefRef IndentLevel="2" RefId="%AID%_UP-%TT%%CC%010_R-%TT%%CC%01001" HelpContext="WIP-Klingeln" />
-                            </when>
-                          </choose>
+                          <ParameterSeparator Id="%AID%_PS-nnn" Text="Ruf beendet" UIHint="Headline" />
+                          <!-- Parameter RingMode bleibt im Speicher, ist aber ausgeblendet: V6.68 meldet keinen Rufbeginn und kein Rufende getrennt. -->
+                          <ParameterSeparator Id="%AID%_PS-nnn" Text="Die lokale API meldet einen Ruf erst, wenn er endet: nach dem Auflegen oder nach etwa 30 s ohne Annahme. Das Objekt sendet dann einen Impuls. Sofort beim Klingeln meldet nur &quot;Klingeln über SIP&quot; (Seite Allgemein)." UIHint="Information" />
+                          <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%010_R-%TT%%CC%01001" HelpContext="WIP-Klingeln" />
                           <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%011_R-%TT%%CC%01101" HelpContext="WIP-Klingeln" />
                           <ComObjectRefRef RefId="%AID%_O-%TT%%CC%000_R-%TT%%CC%00001" />
 
@@ -218,18 +212,12 @@
                             </when>
                           </choose>
 
-                          <ParameterSeparator Id="%AID%_PS-nnn" Text="Türstatus" UIHint="Headline" />
-                          <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%009_R-%TT%%CC%00901" HelpContext="WIP-Kanaltyp" />
-                          <choose ParamRefId="%AID%_UP-%TT%%CC%009_R-%TT%%CC%00901">
-                            <when test="=1">
-                              <ComObjectRefRef RefId="%AID%_O-%TT%%CC%004_R-%TT%%CC%00401" />
-                            </when>
-                          </choose>
                           <ComObjectRefRef RefId="%AID%_O-%TT%%CC%005_R-%TT%%CC%00501" />
                         </when>
 
                         <!-- 2 = IP-Schaltaktor H8304 -->
                         <when test="=2">
+                          <ParameterSeparator Id="%AID%_PS-nnn" Text="Unter Smart Access Point V6.68 lässt sich ein IP-Schaltaktor keinem API-Benutzer zuordnen und ist über die lokale API nicht erreichbar. Die Tür dann über einen Kanal vom Typ Außenstation öffnen." UIHint="Information" />
                           <ParameterSeparator Id="%AID%_PS-nnn" Text="Türöffner" UIHint="Headline" />
                           <ParameterSeparator Id="%AID%_PS-nnn" Text="Schaltdauer und Betriebsart des Ausgangs werden im Smart Access Point eingestellt, nicht hier." UIHint="Information" />
                           <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%003_R-%TT%%CC%00301" HelpContext="WIP-Oeffnungsweg" />
@@ -267,19 +255,11 @@
                           <ComObjectRefRef RefId="%AID%_O-%TT%%CC%005_R-%TT%%CC%00501" />
                         </when>
 
-                        <!-- 3 = Innenstation -->
-                        <when test="=3">
-                          <ParameterSeparator Id="%AID%_PS-nnn" Text="Ereignis" UIHint="Headline" />
-                          <ComObjectRefRef RefId="%AID%_O-%TT%%CC%008_R-%TT%%CC%00801" />
-                          <ComObjectRefRef RefId="%AID%_O-%TT%%CC%005_R-%TT%%CC%00501" />
-                        </when>
-
                         <!-- 4 = Generischer Datenpunkt -->
                         <when test="=4">
                           <ParameterSeparator Id="%AID%_PS-nnn" Text="Datenpunkt" UIHint="Headline" />
                           <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%012_R-%TT%%CC%01201" HelpContext="WIP-Experte" />
                           <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%013_R-%TT%%CC%01301" HelpContext="WIP-Experte" />
-                          <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%019_R-%TT%%CC%01901" HelpContext="WIP-Experte" />
                           <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%020_R-%TT%%CC%02001" HelpContext="WIP-Experte" />
                           <choose ParamRefId="%AID%_UP-%TT%%CC%020_R-%TT%%CC%02001">
                             <when test="=0">
@@ -305,12 +285,20 @@
                           <choose ParamRefId="%AID%_UP-%TT%%CC%007_R-%TT%%CC%00701">
                             <when test="=1">
                               <ParameterSeparator Id="%AID%_PS-nnn" Text="Nur ändern, wenn die Anlage von der ABB-Referenztabelle abweicht." UIHint="Information" />
-                              <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%012_R-%TT%%CC%01201" HelpContext="WIP-Experte" />
-                              <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%013_R-%TT%%CC%01301" HelpContext="WIP-Experte" />
-                              <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%014_R-%TT%%CC%01401" HelpContext="WIP-Experte" />
-                              <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%015_R-%TT%%CC%01501" HelpContext="WIP-Experte" />
-                              <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%016_R-%TT%%CC%01601" HelpContext="WIP-Experte" />
-                              <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%017_R-%TT%%CC%01701" HelpContext="WIP-Experte" />
+                              <choose ParamRefId="%AID%_UP-%TT%%CC%002_R-%TT%%CC%00201">
+                                <!-- Außenstation: Ruf und Schloss (am Gerät bestätigt: Kanal 2 und 1) -->
+                                <when test="=1">
+                                  <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%012_R-%TT%%CC%01201" HelpContext="WIP-Experte" />
+                                  <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%013_R-%TT%%CC%01301" HelpContext="WIP-Experte" />
+                                  <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%014_R-%TT%%CC%01401" HelpContext="WIP-Experte" />
+                                  <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%015_R-%TT%%CC%01501" HelpContext="WIP-Experte" />
+                                </when>
+                                <!-- Schaltaktor: der Türöffner-Kanal kommt aus dem Öffnungsweg -->
+                                <when test="=2">
+                                  <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%016_R-%TT%%CC%01601" HelpContext="WIP-Experte" />
+                                  <ParameterRefRef IndentLevel="1" RefId="%AID%_UP-%TT%%CC%017_R-%TT%%CC%01701" HelpContext="WIP-Experte" />
+                                </when>
+                              </choose>
                             </when>
                           </choose>
                         </when>

@@ -20,7 +20,7 @@ class WelcomeIPChannel : public OpenKNX::Channel
         TYPE_NONE = 0,
         TYPE_OUTDOOR = 1,
         TYPE_ACTUATOR = 2,
-        TYPE_INDOOR = 3,
+        // 3 was the indoor station: removed, the API reports nothing usable for it.
         TYPE_GENERIC = 4,
     };
 
@@ -70,14 +70,12 @@ class WelcomeIPChannel : public OpenKNX::Channel
     bool _lockEnabled = false;
     bool _lightEnabled = false;
     bool _stateEnabled = false;
-    bool _ringHold = false; // false = pulse, true = for the duration of the call
     bool _locked = false;
 
     uint32_t _ringPulseMs = 1000;
     uint32_t _ringBlockMs = 0;
     uint32_t _ringStarted = 0;  // 0 = no pulse running
     uint32_t _lastRingSent = 0; // for the block time
-    bool _ringActive = false;
 
     void resolveOpenPath(bool expert);
     bool matches(const WelcomeIP::Address &a, uint8_t channel, uint8_t dp) const;

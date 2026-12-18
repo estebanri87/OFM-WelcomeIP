@@ -10,21 +10,20 @@
 namespace WelcomeIP
 {
     // ---------------------------------------------------------------------------
-    // Topics
-    //
-    // TODO(Stufe2): every string in this block is a placeholder. The ABB portal page
-    // "wip_local/definition" names the three operations but ships empty code blocks,
-    // so the actual topics are unknown. They are recovered by subscribing to '#' on
-    // the Smart Access Point and by reading the web UI's own WebSocket traffic --
-    // the getAll envelope (method/queryid/jid/sessionjwt) suggests the UI speaks the
-    // same JSON. Until then these keep the module testable against a local broker.
+    // Topics, all below "wipapi/<user>/":
+    //   configuration/query  -> configuration/response   full model (getAll)
+    //   datapoint/set        -> datapoint/response       write one input datapoint
+    //   heartbeat            -> notification             changes, while heartbeats come
+    // Requests carry an empty payload except datapoint/set.
     // ---------------------------------------------------------------------------
-    static const char *TOPIC_REQUEST = "welcomeip/request";     // TODO(Stufe2)
-    static const char *TOPIC_HEARTBEAT = "welcomeip/heartbeat"; // TODO(Stufe2)
-    // One filter for responses and notifications alike: incoming messages are told
-    // apart by their payload, not by their topic, so the exact response topic does
-    // not have to be known in advance.
-    static const char *TOPIC_FILTER = "welcomeip/#"; // TODO(Stufe2)
+
+    void Protocol::setUser(const char *user)
+    {
+        _base = "wipapi/";
+        _base += user ? user : "";
+        _base += "/";
+        _filter = _base + "#";
+    }
 
     const char *channelName(uint8_t index, char *buf, size_t bufLen)
     {
@@ -34,7 +33,7 @@ namespace WelcomeIP
 
     const char *datapointName(uint8_t index, bool output, char *buf, size_t bufLen)
     {
-        snprintf(buf, bufLen, "%sdp%04u", output ? "oi" : "i", (unsigned)index);
+        snprintf(buf, bufLen, "%sdp%04u", output ? "o" : "i", (unsigned)index);
         return buf;
     }
 
@@ -44,33 +43,40 @@ namespace WelcomeIP
 
     bool Protocol::buildGetAll(std::string &topic, std::string &payload)
     {
-        topic = TOPIC_REQUEST;
-        JsonDocument doc;
-        doc["method"] = "getAll"; // TODO(Stufe2): method name confirmed, envelope guessed
-        doc["queryid"] = _queryId++;
+        if (_base.empty()) return false;
+        topic = _base + "configuration/query";
         payload.clear();
-        serializeJson(doc, payload);
         return true;
     }
 
     bool Protocol::buildSetDatapoint(const Address &a, const char *value, bool secondLock,
                                      std::string &topic, std::string &payload)
     {
-        if (!a.serial[0] || a.output) return false; // only input datapoints are writable
+        if (_base.empty() || !a.serial[0] || a.output) return false; // only inputs are writable
 
         char ch[10], dp[12];
-        topic = TOPIC_REQUEST;
+        topic = _base + "datapoint/set";
 
+        // {"attributes":{"value":1},"path":"<serial>/ch0001/idp0000"}
         JsonDocument doc;
-        doc["method"] = "setDataPoint"; // TODO(Stufe2)
-        doc["queryid"] = _queryId++;
-        JsonObject d = doc["data"].to<JsonObject>();
-        d["serialNumber"] = a.serial;
-        d["channel"] = channelName(a.channel, ch, sizeof(ch));
-        d["datapoint"] = datapointName(a.dp, false, dp, sizeof(dp));
-        d["value"] = value;
-        // Documented by name in the ABB sample text: 0 = default lock, 1 = auxiliary.
-        d["is_Secondlock"] = secondLock ? 1 : 0;
+        JsonObject attr = doc["attributes"].to<JsonObject>();
+        // The device sends numbers; a numeric value goes out as a number, anything
+        // else as text.
+        char *end = nullptr;
+        const long n = value ? strtol(value, &end, 10) : 0;
+        if (value && value[0] && end && *end == '\0')
+            attr["value"] = n;
+        else
+            attr["value"] = value ? value : "";
+        // From the ABB sample: is_secondlock 1 opens the second lock. Left out for the
+        // default lock, as in the confirmed door test.
+        if (secondLock) attr["is_secondlock"] = 1;
+        std::string path = a.serial;
+        path += "/";
+        path += channelName(a.channel, ch, sizeof(ch));
+        path += "/";
+        path += datapointName(a.dp, false, dp, sizeof(dp));
+        doc["path"] = path;
 
         payload.clear();
         serializeJson(doc, payload);
@@ -79,18 +85,10 @@ namespace WelcomeIP
 
     bool Protocol::buildHeartbeat(std::string &topic, std::string &payload)
     {
-        topic = TOPIC_HEARTBEAT;
-        JsonDocument doc;
-        doc["method"] = "heartbeat"; // TODO(Stufe2)
-        doc["queryid"] = _queryId++;
+        if (_base.empty()) return false;
+        topic = _base + "heartbeat";
         payload.clear();
-        serializeJson(doc, payload);
         return true;
-    }
-
-    const char *Protocol::notificationFilter() const
-    {
-        return TOPIC_FILTER;
     }
 
     // ---------------------------------------------------------------------------
@@ -177,39 +175,78 @@ namespace WelcomeIP
         }
     }
 
+    // "<serial>/chXXXX/idpXXXX" or ".../odpXXXX" -> Address. false = not a datapoint path.
+    static bool parsePath(const char *path, Address &a)
+    {
+        const char *s1 = path ? strchr(path, '/') : nullptr;
+        if (!s1 || s1 == path || (size_t)(s1 - path) >= sizeof(a.serial)) return false;
+        const char *s2 = strchr(s1 + 1, '/');
+        if (!s2 || strncmp(s1 + 1, "ch", 2) != 0) return false;
+        const char *dpn = s2 + 1;
+        if (strncmp(dpn, "odp", 3) == 0)
+            a.output = true;
+        else if (strncmp(dpn, "idp", 3) == 0)
+            a.output = false;
+        else
+            return false;
+        memcpy(a.serial, path, s1 - path);
+        a.serial[s1 - path] = '\0';
+        a.channel = (uint8_t)strtoul(s1 + 3, nullptr, 10); // skip "/ch"
+        a.dp = (uint8_t)strtoul(dpn + 3, nullptr, 10);     // skip "odp"/"idp"
+        return true;
+    }
+
+    static bool endsWith(const char *s, const char *suffix)
+    {
+        const size_t n = strlen(s), m = strlen(suffix);
+        return n >= m && strcmp(s + n - m, suffix) == 0;
+    }
+
     bool Protocol::parse(const char *topic, const uint8_t *payload, size_t len,
                          const DatapointFn &onDatapoint,
                          const DeviceFn &onDevice,
                          const ResultFn &onResult)
     {
-        if (!payload || !len) return false;
+        (void)onResult;
+        if (!topic || !payload || !len) return false;
+
+        // The filter "wipapi/<user>/#" also returns our own requests; only the two
+        // topics below come from the Smart Access Point with something to evaluate.
+        // datapoint/response repeats the whole device after a write; the changed
+        // outputs follow as notifications anyway, so it is not evaluated.
+        const bool isConfig = endsWith(topic, "/configuration/response");
+        const bool isNotification = endsWith(topic, "/notification");
+        if (!isConfig && !isNotification) return true;
 
         // Keep only what the channels need. Without this filter a getAll response
         // (17-50 KB of JSON) would need several times its own size as a DOM.
         JsonDocument filter;
-        filter["method"] = true;
-        filter["queryid"] = true;
-        filter["result"] = true;
-        // Built twice rather than copied: assigning one subtree of a document to
-        // another position in the same document is not safe in ArduinoJson.
-        for (const char *key : {"devices", "devicelist"})
+        if (isConfig)
         {
-            JsonObject devFilter = filter["data"][key].add<JsonObject>();
-            devFilter["serialNumber"] = true;
-            devFilter["deviceTypeId"] = true;
-            devFilter["displayName"] = true;
-            JsonObject chnFilter = devFilter["channels"].add<JsonObject>();
-            chnFilter["i"] = true;
-            chnFilter["functionId"] = true;
-            JsonObject odpFilter = chnFilter["outputs"].add<JsonObject>();
-            odpFilter["i"] = true;
-            odpFilter["value"] = true;
+            // Built twice rather than copied: assigning one subtree of a document to
+            // another position in the same document is not safe in ArduinoJson.
+            for (const char *key : {"devices", "devicelist"})
+            {
+                JsonObject devFilter = filter["data"][key].add<JsonObject>();
+                devFilter["serialNumber"] = true;
+                devFilter["deviceTypeId"] = true;
+                devFilter["displayName"] = true;
+                JsonObject chnFilter = devFilter["channels"].add<JsonObject>();
+                chnFilter["i"] = true;
+                chnFilter["functionId"] = true;
+                JsonObject odpFilter = chnFilter["outputs"].add<JsonObject>();
+                odpFilter["i"] = true;
+                odpFilter["value"] = true;
+            }
         }
-        // A notification names one datapoint instead of the whole model.
-        filter["data"]["serialNumber"] = true;
-        filter["data"]["channel"] = true;
-        filter["data"]["datapoint"] = true;
-        filter["data"]["value"] = true;
+        else
+        {
+            // {"devices":[{"path":"<serial>/ch0002/odp0000","attributes":{"value":...}}],
+            //  "datatype":"part","pushID":63}. Other notifications (messagecounts) drop out.
+            JsonObject n = filter["devices"].add<JsonObject>();
+            n["path"] = true;
+            n["attributes"]["value"] = true;
+        }
 
         JsonDocument doc;
         DeserializationError err = deserializeJson(doc, payload, len,
@@ -220,45 +257,37 @@ namespace WelcomeIP
             return false;
         }
 
-        const char *method = doc["method"] | "";
-        const uint32_t queryId = doc["queryid"] | 0;
-
-        if (onResult && doc["result"].is<int>())
-            onResult(queryId, doc["result"].as<int>());
-
-        JsonObjectConst data = doc["data"];
-        if (data.isNull()) return true;
-
-        // getAll: the SmartAP itself is in devices[], everything attached to it in
-        // devicelist[]. Both carry the same device/channel/datapoint shape.
-        JsonArrayConst devices = data["devices"];
-        JsonArrayConst devicelist = data["devicelist"];
-        if (!devices.isNull())
-            parseDeviceList(devices, onDevice, onDatapoint, _smartApSerial, sizeof(_smartApSerial));
-        if (!devicelist.isNull())
-            parseDeviceList(devicelist, onDevice, onDatapoint, nullptr, 0);
-        if (!devices.isNull() || !devicelist.isNull()) return true;
-
-        // Notification: one datapoint. TODO(Stufe2) -- field names follow the getAll
-        // model and the sample text, the actual payload is unconfirmed.
-        const char *serial = data["serialNumber"];
-        const char *chn = data["channel"];
-        const char *dpn = data["datapoint"];
-        if (serial && chn && dpn && onDatapoint)
+        if (isConfig)
         {
-            Address a;
-            strncpy(a.serial, serial, sizeof(a.serial) - 1);
-            a.channel = (uint8_t)strtoul(chn + 2, nullptr, 10);       // skip "ch"
-            a.output = (dpn[0] == 'o');
-            a.dp = (uint8_t)strtoul(dpn + (a.output ? 4 : 3), nullptr, 10); // skip oidp/idp
-            char value[32];
-            valueToString(data["value"], value, sizeof(value));
-            onDatapoint(a, value);
+            // getAll: the SmartAP itself is in devices[], everything assigned to the API
+            // user in devicelist[]. Both carry the same device/channel/datapoint shape.
+            JsonObjectConst data = doc["data"];
+            if (data.isNull()) return false;
+            JsonArrayConst devices = data["devices"];
+            JsonArrayConst devicelist = data["devicelist"];
+            if (!devices.isNull())
+                parseDeviceList(devices, onDevice, onDatapoint, _smartApSerial, sizeof(_smartApSerial));
+            if (!devicelist.isNull())
+                parseDeviceList(devicelist, onDevice, onDatapoint, nullptr, 0);
             return true;
         }
 
-        (void)topic;
-        (void)method;
+        if (!onDatapoint) return true;
+        for (JsonObjectConst d : doc["devices"].as<JsonArrayConst>())
+        {
+            Address a;
+            if (!parsePath(d["path"], a)) continue;
+            JsonVariantConst v = d["attributes"]["value"];
+            char value[32];
+            // A call carries an object ({"status":0,"block":1,"floor":1,"room":1}).
+            // V6.68 sends it once, when the call ends, not when the bell is pressed;
+            // it is the only call signal, so hand it up as "1".
+            if (v.is<JsonObjectConst>())
+                strcpy(value, "1");
+            else
+                valueToString(v, value, sizeof(value));
+            onDatapoint(a, value);
+        }
         return true;
     }
 } // namespace WelcomeIP

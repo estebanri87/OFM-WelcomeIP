@@ -9,14 +9,11 @@
 #include <string>
 
 // Everything that knows the ABB Welcome IP wire format lives here -- topics, payload
-// assembly and parsing. The channels above work on WipAddress only, so when the format
-// is finally confirmed on real hardware, this file is the only one that changes.
+// assembly and parsing. The channels above work on WipAddress only.
 //
-// State: the published ABB documentation (developer.eu.mybuildings.abb.com/wip_local)
-// describes the data model and shows a getAll response, but its code blocks for topics,
-// setDatapoint, heartbeat and notification are empty. Every TODO(Stufe2) below marks a
-// value taken from the surrounding evidence rather than from documentation; they are
-// verified by sniffing the Smart Access Point once it is installed.
+// Source: developer.eu.mybuildings.abb.com/wip_local/definition (its code blocks are
+// iframes under /content/html_widgets/), confirmed on a Smart Access Point Pro V6.68
+// with one outdoor station: getAll, call notification and door opener.
 
 namespace WelcomeIP
 {
@@ -64,13 +61,13 @@ namespace WelcomeIP
     };
 
     // One datapoint. Channel and datapoint are indices, rendered as chXXXX / idpXXXX /
-    // oidpXXXX on the wire.
+    // odpXXXX on the wire, joined to "<serial>/chXXXX/idpXXXX" as the datapoint path.
     struct Address
     {
         char serial[20] = {};
         uint8_t channel = 0;
         uint8_t dp = 0;
-        bool output = false; // true = oidp (device -> us), false = idp (us -> device)
+        bool output = false; // true = odp (device -> us), false = idp (us -> device)
 
         bool matches(const Address &o) const
         {
@@ -96,6 +93,10 @@ namespace WelcomeIP
     class Protocol
     {
       public:
+        // The API user name. Every topic is "wipapi/<user>/...", so nothing can be
+        // built or subscribed before this is set.
+        void setUser(const char *user);
+
         // ---- outgoing ------------------------------------------------------------
         // Each builds topic + payload for one request. false = could not build.
         bool buildGetAll(std::string &topic, std::string &payload);
@@ -103,12 +104,13 @@ namespace WelcomeIP
                                std::string &topic, std::string &payload);
         bool buildHeartbeat(std::string &topic, std::string &payload);
 
-        // Topic filter to subscribe to for notifications.
-        const char *notificationFilter() const;
+        // Topic filter for responses and notifications: "wipapi/<user>/#".
+        const char *notificationFilter() const { return _filter.c_str(); }
 
         // ---- incoming ------------------------------------------------------------
         // Parses one received message and dispatches it. Datapoint updates go to
-        // onDatapoint, getAll devices to onDevice, command acknowledgements to onResult.
+        // onDatapoint, getAll devices to onDevice. onResult is not called: the
+        // datapoint/response of V6.68 carries no result code.
         // Any of them may be empty. false = not understood (logged by the caller).
         bool parse(const char *topic, const uint8_t *payload, size_t len,
                    const DatapointFn &onDatapoint,
@@ -119,15 +121,17 @@ namespace WelcomeIP
         // until the first one arrives.
         const char *smartApSerial() const { return _smartApSerial; }
 
-        // Heartbeat interval. The API requires one every 30 s or notifications stop.
-        static constexpr uint32_t heartbeatMs = 30000;
+        // Heartbeat interval. The API requires one at least every 30 s or notifications
+        // stop; 25 s keeps a margin.
+        static constexpr uint32_t heartbeatMs = 25000;
 
       private:
-        uint32_t _queryId = 1;
+        std::string _base;   // "wipapi/<user>/"
+        std::string _filter; // "wipapi/<user>/#"
         char _smartApSerial[20] = {};
     };
 
-    // Renders "chXXXX" / "idpXXXX" / "oidpXXXX" into buf (at least 10 bytes).
+    // Renders "chXXXX" / "idpXXXX" / "odpXXXX" into buf (at least 10 bytes).
     const char *channelName(uint8_t index, char *buf, size_t bufLen);
     const char *datapointName(uint8_t index, bool output, char *buf, size_t bufLen);
 } // namespace WelcomeIP
