@@ -12,7 +12,9 @@
                    stammen aus der Referenztabelle des ABB-Entwicklerportals; sie sind
                    nicht gegen Firmware-Stände dokumentiert und deshalb im Expertenteil
                    überschreibbar. -->
-              <Parameter Id="%AID%_P-%TT%%CC%000" Name="Device%C%Name" ParameterType="%AID%_PT-WIPText40" Text="Beschreibung" Value="" />
+              <Parameter Id="%AID%_P-%TT%%CC%000" Name="Device%C%Name" ParameterType="%AID%_PT-WIPText40" Text="Beschreibung" Value="">
+                <Memory CodeSegment="%MID%" Offset="62" BitOffset="0" />
+              </Parameter>
               <!-- Anzeigename für den Kanal-Tab: Beschreibung, der bei "Suspendiert = Ja"
                    das Zeichen der Kanalauswahl vorangestellt wird. Nur in der ETS. -->
               <Parameter Id="%AID%_P-%TT%%CC%998" Name="CH%C%NameDisplay" ParameterType="%AID%_PT-Text45Byte" Text="Beschreibung (Anzeige)" Value="" Access="Read" op:configTransfer="never" />

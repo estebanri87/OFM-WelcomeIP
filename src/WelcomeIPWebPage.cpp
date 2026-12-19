@@ -55,6 +55,15 @@ namespace
         return r;
     }
 
+    // Beschreibung des Kanals aus der ETS (ISO-8859-15) -> UTF-8
+    std::string channelName(uint8_t channelIndex)
+    {
+        const char *s = (const char *)knx.paramData(WIP_ParamBlockOffset + channelIndex * WIP_ParamBlockSize + WIP_DeviceName);
+        std::string r;
+        OpenKNX::Charset::encodeUtf8(r, s, strnlen(s, WIP_DeviceNameLength));
+        return r;
+    }
+
     void sendHtml(WebResponse &res, const std::string &html)
     {
         res.setContentType("text/html; charset=UTF-8");
@@ -260,7 +269,7 @@ void WelcomeIPWebPage::handleStatus(WebRequest &req, WebResponse &res)
     html += "</tbody></table>";
 
     html += "<h2>Kanäle</h2>";
-    html += "<table><thead><tr><th>Kanal</th><th>Typ</th><th>Seriennummer</th><th>Klingelt</th><th>Gesperrt</th></tr></thead><tbody>";
+    html += "<table><thead><tr><th>Kanal</th><th>Name</th><th>Typ</th><th>Seriennummer</th><th>Klingelt</th><th>Gesperrt</th></tr></thead><tbody>";
     uint8_t shown = 0;
     for (uint8_t i = 0; i < WIP_ChannelCount; i++)
     {
@@ -275,12 +284,12 @@ void WelcomeIPWebPage::handleStatus(WebRequest &req, WebResponse &res)
         if (s.serialOutdoor[0])
             serial += "<br>Außenstation " + htmlEscape(etsText(s.serialOutdoor, sizeof(s.serialOutdoor)));
         const std::string n = std::to_string(i + 1);
-        html += "<tr id='c" + n + "'><td>" + n + "</td><td>" + channelTypeText(s.type) + "</td><td>" + serial + "</td>";
+        html += "<tr id='c" + n + "'><td>" + n + "</td><td>" + htmlEscape(channelName(i)) + "</td><td>" + channelTypeText(s.type) + "</td><td>" + serial + "</td>";
         html += "<td data-f='ring'" + classAttr(ring) + ">" + ring.text + "</td>";
         html += "<td data-f='lock'" + classAttr(lock) + ">" + lock.text + "</td></tr>";
     }
     if (shown == 0)
-        html += "<tr><td colspan='5'>Kein Kanal aktiviert. Kanäle werden in der ETS auf dem Tab „Kanalauswahl“ aktiviert.</td></tr>";
+        html += "<tr><td colspan='6'>Kein Kanal aktiviert. Kanäle werden in der ETS auf dem Tab „Kanalauswahl“ aktiviert.</td></tr>";
     html += "</tbody></table>";
     html += "<p class='gray'>„Klingelt“ je Kanal folgt dem Klingelobjekt des Kanals: Die lokale API meldet einen Ruf erst, wenn er endet.</p>";
 
