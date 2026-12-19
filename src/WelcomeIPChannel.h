@@ -8,6 +8,16 @@
 
 class WelcomeIPModule;
 
+// What the web page shows of one channel.
+struct WelcomeIPChannelStatus
+{
+    uint8_t type = 0;            // WelcomeIPChannel::ChannelType
+    char serial[20] = {};
+    char serialOutdoor[20] = {}; // only set when the door is opened via the outdoor station
+    bool ringing = false;        // ring pulse running
+    bool locked = false;
+};
+
 // One channel = one Welcome IP device. Which datapoints it maps follows the device type
 // (References table of the ABB developer portal); the channel itself only ever deals in
 // WelcomeIP::Address, never in topics or JSON.
@@ -34,6 +44,8 @@ class WelcomeIPChannel : public OpenKNX::Channel
 
     // Called from the module for every datapoint update, in KNX loop context.
     void onDatapoint(const WelcomeIP::Address &a, const char *value);
+
+    void status(WelcomeIPChannelStatus &s) const;
 
   private:
     // Values of ParamWIP_CHOpenPath

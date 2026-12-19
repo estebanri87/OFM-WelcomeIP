@@ -9,6 +9,12 @@
 // follow, because a second station may ring while the first one is still active.
 #define WIP_RING_ANY_PULSE_MS 1000
 
+// A getAll response is parsed in one go, so its devices follow each other within
+// milliseconds: this much silence after a device means the list is complete.
+#define WIP_DEVICE_LIST_DONE_MS 500
+// How long requestDevices() waits for the first device before it reports a failure.
+#define WIP_DEVICE_LIST_TIMEOUT_MS 10000
+
 // "Aktiv" in the module list of OpenKNX/Common. Without that list the module is on.
 static bool moduleEnabled()
 {
@@ -49,6 +55,8 @@ void WelcomeIPModule::setup(bool configured)
     _link.onDatapoint([this](const WelcomeIP::Address &a, const char *value) {
         dispatchDatapoint(a, value);
     });
+    _deviceMutex = xSemaphoreCreateMutex();
+    _link.onDevice([this](const WelcomeIP::Device &d) { storeDevice(d); });
 
     WipMqttLink::Settings s;
     s.host = (const char *)ParamWIP_WIPHost;
@@ -71,6 +79,9 @@ void WelcomeIPModule::setup(bool configured)
         sip.password = (const char *)ParamWIP_WIPSipPass;
         _sip.setup(sip);
     }
+#if defined(OPENKNX_WEBSERVER)
+    _webPage.setup();
+#endif
 }
 
 void WelcomeIPModule::loop(bool configured)
@@ -95,6 +106,110 @@ void WelcomeIPModule::loop(bool configured)
     }
 
     if (ParamWIP_WIPSipEnable) handleSipRing();
+    handleDeviceList();
+#if defined(OPENKNX_WEBSERVER)
+    _webPage.loop();
+#endif
+}
+
+// Runs in the MQTT task, once per device of a getAll response. The strings of d are only
+// valid during this call.
+void WelcomeIPModule::storeDevice(const WelcomeIP::Device &d)
+{
+    if (_deviceLog)
+        logInfoP("%-16s type=%-3u ch=%-2u %s", d.serial, (unsigned)d.deviceTypeId,
+                 (unsigned)d.channelCount, d.displayName ? d.displayName : "");
+
+    xSemaphoreTake(_deviceMutex, portMAX_DELAY);
+    if (!_deviceCollecting)
+    {
+        // first device of a new response replaces the old list
+        _deviceCollecting = true;
+        _deviceCount = 0;
+        _deviceTotal = 0;
+    }
+    if (_deviceCount < WIP_DEVICE_LIST)
+    {
+        WelcomeIPDeviceInfo &e = _devices[_deviceCount++];
+        e = WelcomeIPDeviceInfo();
+        strncpy(e.serial, d.serial ? d.serial : "", sizeof(e.serial) - 1);
+        strncpy(e.displayName, d.displayName ? d.displayName : "", sizeof(e.displayName) - 1);
+        e.deviceTypeId = d.deviceTypeId;
+        e.channelCount = d.channelCount;
+    }
+    if (_deviceTotal < 255) _deviceTotal++;
+    _deviceLastMs = millis();
+    xSemaphoreGive(_deviceMutex);
+}
+
+// KNX loop: closes the device list once the response is through, and gives up on a
+// request that was never answered.
+void WelcomeIPModule::handleDeviceList()
+{
+    if (_deviceCollecting)
+    {
+        xSemaphoreTake(_deviceMutex, portMAX_DELAY);
+        const bool done = delayCheck(_deviceLastMs, WIP_DEVICE_LIST_DONE_MS);
+        if (done) _deviceCollecting = false;
+        xSemaphoreGive(_deviceMutex);
+        if (!done) return;
+        _deviceRequested = 0;
+        _deviceFailed = false;
+        _deviceSeq++;
+    }
+    else if (_deviceRequested && delayCheck(_deviceRequested, WIP_DEVICE_LIST_TIMEOUT_MS))
+    {
+        _deviceRequested = 0;
+        _deviceFailed = true;
+        _deviceSeq++;
+    }
+}
+
+bool WelcomeIPModule::requestDevices()
+{
+    if (!_link.connected()) return false;
+    _link.requestGetAll();
+    _deviceFailed = false;
+    _deviceRequested = millis();
+    if (_deviceRequested == 0) _deviceRequested = 1;
+    return true;
+}
+
+uint8_t WelcomeIPModule::deviceCount()
+{
+    xSemaphoreTake(_deviceMutex, portMAX_DELAY);
+    const uint8_t count = _deviceCount;
+    xSemaphoreGive(_deviceMutex);
+    return count;
+}
+
+uint8_t WelcomeIPModule::deviceTotal()
+{
+    xSemaphoreTake(_deviceMutex, portMAX_DELAY);
+    const uint8_t total = _deviceTotal;
+    xSemaphoreGive(_deviceMutex);
+    return total;
+}
+
+bool WelcomeIPModule::device(uint8_t index, WelcomeIPDeviceInfo &d)
+{
+    xSemaphoreTake(_deviceMutex, portMAX_DELAY);
+    const bool found = index < _deviceCount;
+    if (found) d = _devices[index];
+    xSemaphoreGive(_deviceMutex);
+    return found;
+}
+
+void WelcomeIPModule::status(WelcomeIPStatus &s)
+{
+    s.active = moduleEnabled();
+    s.connected = _link.connected();
+    s.sipEnabled = ParamWIP_WIPSipEnable;
+    s.sipRegistered = _sip.registered();
+    s.sipCalls = _sip.callCount();
+    s.ringing = _ringAnyStarted != 0 || _sip.ringing();
+    s.globalLock = _globalLock;
+    strncpy(s.smartApSerial, _link.smartApSerial(), sizeof(s.smartApSerial) - 1);
 }
 
 void WelcomeIPModule::ringDetected()
@@ -255,10 +370,7 @@ bool WelcomeIPModule::processCommand(const std::string command, bool debugKo)
 
     if (command == "wip devices")
     {
-        _link.onDevice([this](const WelcomeIP::Device &d) {
-            logInfoP("%-16s type=%-3u ch=%-2u %s", d.serial, (unsigned)d.deviceTypeId,
-                     (unsigned)d.channelCount, d.displayName ? d.displayName : "");
-        });
+        _deviceLog = true; // storeDevice() logs from now on
         _link.requestGetAll();
         logInfoP("getAll requested");
         return true;

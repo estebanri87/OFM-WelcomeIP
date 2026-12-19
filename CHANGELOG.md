@@ -3,6 +3,10 @@
 ## Unveröffentlicht
 
 ### Hinzugefügt
+- **Statusseite im WebInterface** (`/wip`, nur mit `OPENKNX_WEBSERVER`): Verbindung, Kanäle und
+  die Geräte am Smart Access Point mit Seriennummer, live aktualisiert. Der Knopf „Geräte
+  abfragen“ entspricht dem Konsolenbefehl `wip devices`. Einen Türöffner gibt es dort bewusst
+  nicht, weil der Webserver keine Anmeldung hat.
 - **Klingeln über SIP:** Das Modul meldet sich als weiteres Gerät am SIP-Server des Smart
   Access Point an (TCP 5060, Digest) und erkennt einen Ruf sofort beim Klingeln. Es nimmt nie
   ab; alle anderen Geräte klingeln weiter. Neues Modulobjekt *Klingeln (sofort)*, wahlweise

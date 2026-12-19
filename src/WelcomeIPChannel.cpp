@@ -144,6 +144,15 @@ void WelcomeIPChannel::onDatapoint(const WelcomeIP::Address &a, const char *valu
     }
 }
 
+void WelcomeIPChannel::status(WelcomeIPChannelStatus &s) const
+{
+    s.type = _type;
+    memcpy(s.serial, _serial, sizeof(s.serial));
+    if (_openTarget == _serialOutdoor) memcpy(s.serialOutdoor, _serialOutdoor, sizeof(s.serialOutdoor));
+    s.ringing = _ringStarted != 0;
+    s.locked = _locked;
+}
+
 void WelcomeIPChannel::handleRing(bool ringing)
 {
     // V6.68 reports a call once, when it ends, and never sends a falling edge, so the
