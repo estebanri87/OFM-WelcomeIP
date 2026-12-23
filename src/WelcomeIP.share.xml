@@ -36,6 +36,9 @@
               <ParameterType Id="%AID%_PT-WIPPort" Name="WIPPort">
                 <TypeNumber SizeInBit="16" Type="unsignedInt" minInclusive="1" maxInclusive="65535" />
               </ParameterType>
+              <ParameterType Id="%AID%_PT-WIPIpAddress" Name="WIPIpAddress">
+                <TypeIPAddress AddressType="HostAddress" />
+              </ParameterType>
               <ParameterType Id="%AID%_PT-WIPIndex" Name="WIPIndex">
                 <TypeNumber SizeInBit="8" Type="unsignedInt" minInclusive="0" maxInclusive="255" />
               </ParameterType>
@@ -165,7 +168,16 @@
                 <Memory CodeSegment="%MID%" Offset="176" BitOffset="0" />
                 <Parameter Id="%AID%_UP-%TT%00025" Name="WIPSipPass" ParameterType="%AID%_PT-WIPText32" Offset="0" BitOffset="0" Text="SIP-Passwort" Value="" />
               </Union>
-              <!-- Offsets 208..222 frei für spätere Parameter. Der Platzhalter im letzten
+              <!-- Eigener SIP-Server (z. B. Telefonanlage). 0.0.0.0 = Smart Access Point (WIPHost). -->
+              <Union SizeInBit="32">
+                <Memory CodeSegment="%MID%" Offset="208" BitOffset="0" />
+                <Parameter Id="%AID%_UP-%TT%00026" Name="WIPSipServer" ParameterType="%AID%_PT-WIPIpAddress" Offset="0" BitOffset="0" Text="SIP-Server (IP-Adresse)" Value="0.0.0.0" />
+              </Union>
+              <Union SizeInBit="16">
+                <Memory CodeSegment="%MID%" Offset="212" BitOffset="0" />
+                <Parameter Id="%AID%_UP-%TT%00027" Name="WIPSipPort" ParameterType="%AID%_PT-WIPPort" Offset="0" BitOffset="0" Text="SIP-Port (TCP)" Value="5060" />
+              </Union>
+              <!-- Offsets 214..222 frei für spätere Parameter. Der Platzhalter im letzten
                    Byte macht die Reserve echt: der Producer berechnet die Blockgröße aus dem
                    höchsten belegten Offset, ein Kommentar allein reserviert nichts. Ohne ihn
                    verschiebt jeder neue Parameter die Module dahinter (Muster aus OGM-Common). -->
@@ -200,6 +212,8 @@
               <ParameterRef Id="%AID%_UP-%TT%00023_R-%TT%0002301" RefId="%AID%_UP-%TT%00023" />
               <ParameterRef Id="%AID%_UP-%TT%00024_R-%TT%0002401" RefId="%AID%_UP-%TT%00024" />
               <ParameterRef Id="%AID%_UP-%TT%00025_R-%TT%0002501" RefId="%AID%_UP-%TT%00025" />
+              <ParameterRef Id="%AID%_UP-%TT%00026_R-%TT%0002601" RefId="%AID%_UP-%TT%00026" />
+              <ParameterRef Id="%AID%_UP-%TT%00027_R-%TT%0002701" RefId="%AID%_UP-%TT%00027" />
             </ParameterRefs>
 
             <ComObjectTable>
@@ -339,6 +353,9 @@
                   <when test="=1">
                     <ParameterRefRef IndentLevel="2" RefId="%AID%_UP-%TT%00024_R-%TT%0002401" HelpContext="WIP-SIP" />
                     <ParameterRefRef IndentLevel="2" RefId="%AID%_UP-%TT%00025_R-%TT%0002501" HelpContext="WIP-SIP" />
+                    <ParameterRefRef IndentLevel="2" RefId="%AID%_UP-%TT%00026_R-%TT%0002601" HelpContext="WIP-SIP" />
+                    <ParameterSeparator Id="%AID%_PS-nnn" Text="0.0.0.0 = SIP-Server des Smart Access Point. Für eine eigene Telefonanlage (z. B. MikoPBX) deren IP-Adresse eintragen; sie muss SIP über TCP annehmen." UIHint="Information" />
+                    <ParameterRefRef IndentLevel="2" RefId="%AID%_UP-%TT%00027_R-%TT%0002701" HelpContext="WIP-SIP" />
                     <ParameterRefRef IndentLevel="2" RefId="%AID%_UP-%TT%00022_R-%TT%0002201" HelpContext="WIP-SIP" />
                     <choose ParamRefId="%AID%_UP-%TT%00022_R-%TT%0002201">
                       <when test="=0">

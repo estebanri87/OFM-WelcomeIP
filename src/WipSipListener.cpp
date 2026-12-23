@@ -7,7 +7,6 @@
 #include <esp_random.h>
 #include <strings.h>
 
-static constexpr uint16_t SIP_PORT = 5060;
 static constexpr uint32_t EXPIRES_S = 300;
 static constexpr uint32_t RETRY_MS = 10000;          // after a lost or failed connection
 static constexpr uint32_t REJECT_RETRY_MS = 60000;   // after the server refused us
@@ -106,6 +105,7 @@ void WipSipListener::setup(const Settings &s)
 {
     if (_task || !s.host || !s.host[0] || !s.user || !s.user[0]) return;
     _host = s.host;
+    _port = s.port ? s.port : 5060;
     _user = s.user;
     _password = s.password ? s.password : "";
     _toTag = randomHex(8);
@@ -175,10 +175,10 @@ void WipSipListener::connect()
     _retryMs = RETRY_MS;
 
     _client.stop();
-    if (!_client.connect(_host.c_str(), SIP_PORT, 3000))
+    if (!_client.connect(_host.c_str(), _port, 3000))
     {
         // Retried after RETRY_MS; reported once, not on every attempt.
-        if (!_connectFailed) logError("WIP", "SIP server %s:%u not reachable", _host.c_str(), (unsigned)SIP_PORT);
+        if (!_connectFailed) logError("WIP", "SIP server %s:%u not reachable", _host.c_str(), (unsigned)_port);
         _connectFailed = true;
         return;
     }

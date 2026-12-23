@@ -72,9 +72,20 @@ void WelcomeIPModule::setup(bool configured)
 
     if (ParamWIP_WIPSipEnable)
     {
-        // Same host as the local API: the SIP server runs on the Smart Access Point.
+        // 0.0.0.0 means the Smart Access Point (API host); otherwise a SIP server of its
+        // own, e.g. a PBX the indoor station forwards to.
         WipSipListener::Settings sip;
-        sip.host = s.host;
+        const uint32_t sipServer = ParamWIP_WIPSipServer;
+        char sipHost[16]; // setup() copies the host
+        if (sipServer)
+        {
+            snprintf(sipHost, sizeof(sipHost), "%u.%u.%u.%u", (unsigned)(sipServer >> 24) & 0xFF,
+                     (unsigned)(sipServer >> 16) & 0xFF, (unsigned)(sipServer >> 8) & 0xFF, (unsigned)sipServer & 0xFF);
+            sip.host = sipHost;
+        }
+        else
+            sip.host = s.host;
+        sip.port = ParamWIP_WIPSipPort;
         sip.user = (const char *)ParamWIP_WIPSipUser;
         sip.password = (const char *)ParamWIP_WIPSipPass;
         _sip.setup(sip);

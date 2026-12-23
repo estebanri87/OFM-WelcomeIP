@@ -7,12 +7,13 @@
 #include <NetworkClient.h>
 #include <string>
 
-// Ring detection over the Smart Access Point's SIP server.
+// Ring detection over the Smart Access Point's SIP server, or another SIP server
+// such as a PBX the indoor station forwards to.
 //
 // The local API reports a call only when it ends. The SIP server sends its INVITE the
 // moment the bell is pressed, to every device registered on the account the indoor
 // station forwards its calls to. This listener registers as one more device of that
-// account (TCP, port 5060) and only ever answers 100 Trying, so the call is never taken
+// account (TCP, port 5060 by default) and only ever answers 100 Trying, so the call is never taken
 // and every other device keeps ringing. CANCEL -- picked up elsewhere, or timed out --
 // ends the ring.
 //
@@ -27,6 +28,7 @@ class WipSipListener
     struct Settings
     {
         const char *host = nullptr;
+        uint16_t port = 5060; // TCP
         const char *user = nullptr;
         const char *password = nullptr;
     };
@@ -44,6 +46,7 @@ class WipSipListener
     NetworkClient _client;
 
     std::string _host;
+    uint16_t _port = 5060;
     std::string _user;
     std::string _password;
 

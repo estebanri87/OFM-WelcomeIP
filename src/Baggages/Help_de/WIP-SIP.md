@@ -25,11 +25,18 @@ eigenen SIP-Modus.
 Auf einem Konto duerfen mehrere Geraete angemeldet sein; der Smart Access Point laesst
 alle klingeln.
 
+## Eigener SIP-Server (Telefonanlage)
+
+Bleibt *SIP-Server (IP-Adresse)* auf 0.0.0.0, meldet sich das Geraet am Smart Access
+Point an. Leitet die Innenstation stattdessen an eine Telefonanlage weiter (zum Beispiel
+MikoPBX), deren IP-Adresse und SIP-Port eintragen und dort eine eigene Nebenstelle fuer
+das Geraet anlegen. Die Anlage muss SIP ueber **TCP** annehmen; bei MikoPBX steht das in
+der Nebenstelle unter *Transportprotokoll* (udp,tcp oder tcp).
+
 ## SIP-Konto und Passwort
 
-Name und Passwort des Kontos aus Schritt 2. Der Server ist der Smart Access Point, dessen
-IP-Adresse unter *Verbindung* steht. Das Passwort wird im ETS-Projekt im Klartext
-gespeichert.
+Name und Passwort des Kontos aus Schritt 2, bei einer Telefonanlage die der Nebenstelle.
+Das Passwort wird im ETS-Projekt im Klartext gespeichert.
 
 ## Klingelsignal
 

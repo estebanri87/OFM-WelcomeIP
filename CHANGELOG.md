@@ -12,6 +12,9 @@
   ab; alle anderen Geräte klingeln weiter. Neues Modulobjekt *Klingeln (sofort)*, wahlweise
   als Impuls oder solange der Ruf läuft (Ende per CANCEL). Es speist auch *Klingeln (Sammel)*.
   Voraussetzung: Die Innenstation leitet Rufe an ein eigenes SIP-Konto weiter.
+- **Eigener SIP-Server:** Neue Parameter *SIP-Server (IP-Adresse)* und *SIP-Port (TCP)*. Damit
+  meldet sich das Modul statt am Smart Access Point an einer Telefonanlage an (z. B. MikoPBX,
+  SIP über TCP). 0.0.0.0 = Smart Access Point wie bisher. Der Speicheraufbau bleibt gleich.
 - Der Parameterblock des Moduls wächst um 80 Byte (SIP-Konto und -Passwort). Die Kanäle und
   alle folgenden Module verschieben sich im Parameterspeicher.
 
